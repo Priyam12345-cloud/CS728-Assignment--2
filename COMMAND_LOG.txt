@@ -1,0 +1,46 @@
+CS728 PA2 - Command Log (March 13, 2026)
+
+Below are the exact commands run in terminal during the final workflow.
+
+1) Run full required batch
+PowerShell -ExecutionPolicy Bypass -File .\run_all_required_experiments.ps1
+
+2) Verify completed required final_state files
+Get-ChildItem -Path . -Filter "*_final_state.npz" | Where-Object {$_.Name -match '^[AB][0-9]'} | Sort-Object LastWriteTime | Select-Object Name, LastWriteTime | Format-Table -AutoSize
+
+3) Copy required multiplication comparison plot into plots folder
+Copy-Item -Path "c:\Users\Lenovo\Desktop\CS728\ASSIGNMENT2\required_mul_model_comparison.png" -Destination "c:\Users\Lenovo\Desktop\CS728\ASSIGNMENT2\plots\required_mul_model_comparison.png" -Force; Get-ChildItem -Path "c:\Users\Lenovo\Desktop\CS728\ASSIGNMENT2\plots" -Filter "required_*.png" | Select-Object Name | Format-Table -AutoSize
+
+4) Move the 7 required *_final_state.npz files into final npz folder
+New-Item -ItemType Directory -Path "final npz" -Force | Out-Null; $keep = @('A1_mem_rnn_tanh_noclip_final_state.npz','A2_mem_rnn_tanh_clip005_final_state.npz','A3_mem_rnn_tanh_clip001_final_state.npz','A4_mem_gru_noclip_final_state.npz','A5_mem_gru_clip005_final_state.npz','B1_mul_rnn_tanh_noclip_final_state.npz','B2_mul_gru_noclip_final_state.npz'); foreach ($f in $keep) { if (Test-Path $f) { Move-Item -Path $f -Destination "final npz\$f" -Force } }; Get-ChildItem -Path "final npz" -Filter "*_final_state.npz" | Select-Object Name | Format-Table -AutoSize
+
+5) (Earlier analysis commands run)
+python analyze_results.py
+python create_histogram_plots.py
+
+6) Per-run separate plots generation
+Executed via Python snippet runner (workspace Python) to generate all per-run figures into folder: "separate plots"
+- Generated files include:
+  - *_gradient_hist.png (7)
+  - *_hidden_sat_hist.png (7)
+  - *_validation_curve.png (7)
+  - *_rho_curve.png (7)
+  - *_z_gate_sat_hist.png and *_r_gate_sat_hist.png for GRU runs (6 total)
+
+# Try the temporal order task (easier, should solve faster)
+python PA2_code\trainingRNNs_torch\train.py --task torder --init smart_tanh --nhid 50 --lr 0.01 --maxiters 5000 --checkFreq 100
+
+# Or try the addition task
+python PA2_code\trainingRNNs_torch\train.py --task add --init smart_tanh --nhid 50 --lr 0.01 --maxiters 5000 --checkFreq 100
+
+# Collect gradient and saturation diagnostics
+python PA2_code\trainingRNNs_torch\train.py --task add --init smart_tanh --nhid 50 --maxiters 3000 --collectDiags --name add_with_diags
+
+# For GRU with gate diagnostics
+python PA2_code\trainingRNNs_torch\train.py --task torder --model gru --nhid 50 --maxiters 3000 --collectDiags --diagGates --name torder_gru_diags
+Notes:
+- Two attempted commands to run analyze_required_runs.py and build_required_report.py failed because those files were no longer present in workspace.
+- Final artifact folders now used:
+  - plots
+  - separate plots
+  - final npz
